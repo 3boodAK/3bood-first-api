@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <title>SaaS Multi-Tenant Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-10 flex flex-col min-h-screen justify-between">
+    <div class="max-w-2xl mx-auto bg-white p-8 rounded-xl shadow-md w-full relative">
+        <h1 class="text-2xl font-bold mb-2 text-gray-800">Cloud Servers Dashboard 🚀</h1>
+        <p class="text-sm text-gray-500 mb-6">Independent SaaS system connected to live databases</p>
+        
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700">Your API Key (Secure Access):</label>
+            <input type="text" id="apiKey" value="sk_live_12345" class="mt-1 block w-full p-2 border rounded-md shadow-sm border-gray-300 font-mono">
+        </div>
+
+        <div class="flex gap-4 mb-8">
+            <button onclick="fetchServers()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 font-bold">View My Servers</button>
+            <button onclick="addServer()" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 font-bold">Add Random Server</button>
+        </div>
+
+        <div id="serversList" class="space-y-3 mb-6">
+            <p class="text-gray-500 text-center">Click "View My Servers" to fetch your API data...</p>
+        </div>
+
+        <div class="border-t pt-4 mt-6 text-center text-xs text-gray-400 font-mono tracking-wider">
+            Powered by Abdelrahman Alkhatib
+        </div>
+        <div class="border-t pt-4 mt-6 text-center text-xs text-gray-400 font-mono tracking-wider">
+            Isn't it amazing to realize that everyone is an independent individual living their own life 
+            behind the scenes, and not just a sideshow in someone else's life? Like me, I'm not just a sideshow
+             in other people's lives or yours. I'm a human being who has lived, dreamed, hoped, and aspired in 
+             this world. My life has as much meaning as yours. It's not because I was born into a certain race, 
+             a certain place, or a certain religion that my life is determined by these things. I say this from 
+             the bottom of my heart: I am a human being who deserves to live like any other human being on
+              this earth. My life isn't defined by anyone else's standards,
+             and I consider this website a testament to one of the dreams of someone who has lived
+        </div>
+    </div>
+
+    <script>
+        async function fetchServers() {
+            const key = document.getElementById('apiKey').value;
+            const list = document.getElementById('serversList');
+            
+            try {
+                const res = await fetch('/api/servers', {
+                    headers: { 'X-API-Key': key }
+                });
+                
+                if (res.status === 401) {
+                    list.innerHTML = `<p class="text-red-500 text-center font-bold">Error: Invalid or blocked API key!</p>`;
+                    return;
+                }
+                if (res.status === 429) {
+                    alert("⚠️ Temporarily Blocked! Rate limit exceeded (5 requests per minute). Please wait.");
+                    return;
+                }
+
+                const data = await res.json();
+                if(!data || data.length === 0) {
+                    list.innerHTML = `<p class="text-amber-500 text-center">No servers registered for this account currently.</p>`;
+                    return;
+                }
+
+                list.innerHTML = data.map(s => `
+                    <div class="p-4 bg-gray-50 border-l-4 border-blue-500 flex justify-between shadow-sm items-center rounded-r-md">
+                        <span class="font-bold text-blue-700">${s.name}</span>
+                        <span class="text-gray-600 font-mono bg-gray-200 px-2 py-1 rounded text-sm">${s.ip}</span>
+                    </div>
+                `).join('');
+            } catch (err) {
+                list.innerHTML = `<p class="text-red-500 text-center">Failed to connect to the backend server.</p>`;
+            }
+        }
+
+        async function addServer() {
+            const key = document.getElementById('apiKey').value;
+            const randomNum = Math.floor(Math.random() * 100);
+            
+            try {
+                const res = await fetch('/api/servers', {
+                    method: 'POST',
+                    headers: { 
+                        'X-API-Key': key,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        name: "Cloud-Server-" + randomNum, 
+                        ip: `192.168.1.${randomNum}` 
+                    })
+                });
+
+                if (res.status === 201) {
+                    fetchServers(); // Auto-refresh the list
+                } else {
+                    const errorData = await res.json();
+                    alert("❌ Server Error: " + errorData.error);
+                }
+            } catch (err) {
+                alert("❌ Failed to send request to the server.");
+            }
+        }
+    </script>
+</body>
+</html>
